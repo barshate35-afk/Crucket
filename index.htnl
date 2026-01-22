@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Cricket Pro</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #050b18;
+  color: white;
+}
+
+header {
+  background: #0a1a3a;
+  padding: 15px;
+  text-align: center;
+  font-size: 22px;
+  color: #00aaff;
+  font-weight: bold;
+}
+
+.tabs {
+  display: flex;
+  justify-content: space-around;
+  background: #08152e;
+}
+
+.tabs button {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  background: none;
+  color: #aaa;
+  font-size: 16px;
+}
+
+.tabs button.active {
+  color: #00aaff;
+  border-bottom: 3px solid #00aaff;
+}
+
+.container {
+  padding: 15px;
+}
+
+.match {
+  background: #0f1f3d;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+  box-shadow: 0 0 10px rgba(0,170,255,0.3);
+}
+
+.series {
+  font-size: 14px;
+  color: #ffaa00;
+  margin-bottom: 5px;
+}
+
+.teams {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.team img {
+  width: 30px;
+  height: 20px;
+  border-radius: 3px;
+}
+
+.score {
+  margin-top: 8px;
+  color: #00ffaa;
+}
+
+.status {
+  margin-top: 5px;
+  font-size: 13px;
+  color: #aaa;
+}
+</style>
+</head>
+
+<body>
+
+<header>🏏 Live Cricket Pro</header>
+
+<div class="tabs">
+  <button class="active" onclick="showTab('live', this)">LIVE</button>
+  <button onclick="showTab('upcoming', this)">UPCOMING</button>
+  <button onclick="showTab('finished', this)">FINISHED</button>
+</div>
+
+<div class="container" id="matches">
+Loading matches...
+</div>
+
+<script>
+const API_URL = "https://cricket-server-beta-2.onrender.com/live";
+
+function getFlag(country) {
+  const flags = {
+    "India": "https://flagcdn.com/w40/in.png",
+    "Australia": "https://flagcdn.com/w40/au.png",
+    "England": "https://flagcdn.com/w40/gb-eng.png",
+    "Pakistan": "https://flagcdn.com/w40/pk.png",
+    "Sri Lanka": "https://flagcdn.com/w40/lk.png",
+    "Bangladesh": "https://flagcdn.com/w40/bd.png",
+    "South Africa": "https://flagcdn.com/w40/za.png",
+    "New Zealand": "https://flagcdn.com/w40/nz.png",
+    "West Indies": "https://flagcdn.com/w40/jm.png",
+    "Afghanistan": "https://flagcdn.com/w40/af.png"
+  };
+
+  return flags[country] || "https://flagcdn.com/w40/un.png";
+}
+
+let allMatches = [];
+
+async function loadMatches() {
+  try {
+    const res = await fetch(API_URL);
+    const data = await res.json();
+
+    allMatches = data.data || [];
+    showTab("live", document.querySelector(".tabs button.active"));
+  } catch (err) {
+    console.log("Fetch error:", err);
+    document.getElementById("matches").innerHTML = "❌ Error loading matches";
+  }
+}
+
+function showTab(type, btn) {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+
+  let filtered = [];
+
+  if (type === "live") {
+    filtered = allMatches.filter(m => m.matchStarted && !m.matchEnded);
+  } else if (type === "upcoming") {
+    filtered = allMatches.filter(m => !m.matchStarted);
+  } else {
+    filtered = allMatches.filter(m => m.matchEnded);
+  }
+
+  renderMatches(filtered);
+}
+
+function renderMatches(matches) {
+  const div = document.getElementById("matches");
+  div.innerHTML = "";
+
+  if (matches.length === 0) {
+    div.innerHTML = "No matches found.";
+    return;
+  }
+
+  matches.forEach(match => {
+    const team1 = match.teams[0];
+    const team2 = match.teams[1];
+
+    const box = document.createElement("div");
+    box.className = "match";
+
+    box.innerHTML = `
+      <div class="series">${match.series || "International / League Match"}</div>
+      <div class="teams">
+        <div class="team">
+          <img src="${getFlag(team1)}">
+          <span>${team1}</span>
+        </div>
+        <div>VS</div>
+        <div class="team">
+          <img src="${getFlag(team2)}">
+          <span>${team2}</span>
+        </div>
+      </div>
+      <div class="score">${match.score || "Score not available yet"}</div>
+      <div class="status">${match.status || ""}</div>
+    `;
+
+    div.appendChild(box);
+  });
+}
+
+loadMatches();
+setInterval(loadMatches, 30000);
+</script>
+
+</body>
+</html>ll
